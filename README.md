@@ -225,6 +225,14 @@ MrClean is distributed under the [MIT License](LICENSE). See [OWNERSHIP.md](OWNE
 
 
 
+### Version and preview artifacts
+
+```bash
+mrclean --version                                   # mrclean 0.2.0
+mrclean preview mrclean.toml --output preview.json  # refuses to replace an existing preview.json
+mrclean preview mrclean.toml --output preview.json --force
+```
+
 ### Environment & Config Diagnostics
 
 ```bash

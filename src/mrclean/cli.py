@@ -10,6 +10,7 @@ import time
 from .agent import CleanupSignal, MrCleanAgent
 from .assess import AssessmentReport, CandidateAssessor, gate_dispatch_candidates
 from .apply import ApplyTransaction, DraftApplier
+from . import __version__
 from .config import MrCleanConfig, sample_config
 from .dispatch import DispatchCandidate, DispatchPlanner
 from .doctor import format_doctor_report, run_doctor
@@ -46,6 +47,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="mrclean", description="MrClean automation agent scaffold")
     parser.add_argument("--no-color", action="store_true", help="disable colored output")
     parser.add_argument("--kali-mode", action="store_true", help="enable Kali Linux optimized output")
+    parser.add_argument("--version", action="version", version=f"mrclean {__version__}")
     subparsers = parser.add_subparsers(dest="command", required=True)
 
     init_parser = subparsers.add_parser("init", help="write a sample MrClean config")
@@ -255,6 +257,11 @@ def build_parser() -> argparse.ArgumentParser:
     preview_parser.add_argument("--limit", type=int, default=1, help="number of candidates to preview when --pr is omitted")
     preview_parser.add_argument("--json", action="store_true", help="emit JSON instead of text")
     preview_parser.add_argument("--output", help="write the preview artifact JSON to this path")
+    preview_parser.add_argument(
+        "--force",
+        action="store_true",
+        help="allow --output to overwrite an existing preview artifact",
+    )
     preview_parser.add_argument(
         "--allow-verify",
         action="store_true",
@@ -635,6 +642,12 @@ def _run_draft(args: argparse.Namespace) -> int:
 
 def _run_preview(args: argparse.Namespace) -> int:
     config = MrCleanConfig.from_toml(Path(args.config))
+    if args.output and Path(args.output).exists() and not getattr(args, "force", False):
+        print(
+            f"refusing to overwrite existing file: {args.output} (use --force to replace it)",
+            file=sys.stderr,
+        )
+        return 1
     drafts, previews = _build_preview_batch(args)
     if args.pr is not None and not previews:
         print(_runnable_queue_error(args.pr, _build_assessed_queue(args), allow_verify=bool(getattr(args, "allow_verify", False))), file=sys.stderr)

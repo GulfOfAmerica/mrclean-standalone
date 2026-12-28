@@ -174,7 +174,7 @@ _mrclean_completion() {
     prev="${COMP_WORDS[COMP_CWORD-1]}"
 
     # Main commands
-    commands="init validate plan scan watch dispatch assess run propose intent materialize draft preview apply"
+    commands="init validate doctor completion plan scan watch dispatch assess run propose intent materialize draft preview apply"
 
     # Command-specific options
     case "${COMP_WORDS[1]}" in
@@ -183,6 +183,12 @@ _mrclean_completion() {
             ;;
         validate)
             opts=""
+            ;;
+        doctor)
+            opts="--config --json --no-color"
+            ;;
+        completion)
+            opts="bash zsh"
             ;;
         plan)
             opts="--repo --goal --branch --check --changed-file --notes --json"
@@ -196,7 +202,7 @@ _mrclean_completion() {
         run|propose|intent|materialize|draft|preview)
             opts="--repo --pr --limit --json --allow-verify --include-healthy"
             if [ "${COMP_WORDS[1]}" == "preview" ]; then
-                opts="$opts --output"
+                opts="$opts --output --force"
             fi
             ;;
         apply)
@@ -209,7 +215,7 @@ _mrclean_completion() {
         COMPREPLY=( $(compgen -W "${commands}" -- ${cur}) )
     else
         case "${prev}" in
-            --repo|--goal|--branch|--check|--changed-file|--notes|--pr|--limit|--interval|--iterations|--output|--preview-file)
+            --repo|--goal|--branch|--check|--changed-file|--notes|--pr|--limit|--interval|--iterations|--output|--preview-file|--config)
                 # File/path completion for config files and outputs
                 COMPREPLY=( $(compgen -f -- ${cur}) )
                 ;;
@@ -235,6 +241,8 @@ _mrclean() {
     commands=(
         'init:Write a sample MrClean config'
         'validate:Validate a config file'
+        'doctor:Check Python version, config validity, repo paths, and optional SDKs'
+        'completion:Generate shell completion scripts'
         'plan:Build a cleanup plan'
         'scan:Scan configured repositories for active PR issues'
         'watch:Poll configured repositories and emit queue changes'
@@ -261,6 +269,15 @@ _mrclean() {
             case $words[1] in
                 init)
                     _arguments '--force[Overwrite existing files]'
+                    ;;
+                doctor)
+                    _arguments \
+                        '--config[Path to mrclean TOML config]:config:_files' \
+                        '--json[Emit JSON output]' \
+                        '--no-color[Disable colored output]'
+                    ;;
+                completion)
+                    _arguments '1:shell:(bash zsh)'
                     ;;
                 plan)
                     _arguments \
