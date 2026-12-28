@@ -29,13 +29,13 @@ def _run(argv: list[str]) -> tuple[int, str, str]:
 class Round3Tests(unittest.TestCase):
     def test_version_matches_release_and_pyproject(self) -> None:
         pyproject = tomllib.loads((PROJECT_ROOT / "pyproject.toml").read_text(encoding="utf-8"))
-        self.assertEqual(__version__, "0.2.0")
+        self.assertEqual(__version__, "0.3.0")
         self.assertEqual(pyproject["project"]["version"], __version__)
 
     def test_version_flag(self) -> None:
         code, out, _ = _run(["--version"])
         self.assertEqual(code, 0)
-        self.assertEqual(out.strip(), "mrclean 0.2.0")
+        self.assertEqual(out.strip(), "mrclean 0.3.0")
 
     def test_module_entrypoint_version(self) -> None:
         proc = subprocess.run(
@@ -46,7 +46,7 @@ class Round3Tests(unittest.TestCase):
             check=False,
         )
         self.assertEqual(proc.returncode, 0)
-        self.assertEqual(proc.stdout.strip(), "mrclean 0.2.0")
+        self.assertEqual(proc.stdout.strip(), "mrclean 0.3.0")
 
     def test_preview_output_refuses_to_overwrite_existing_file(self) -> None:
         with tempfile.TemporaryDirectory() as tmpdir:

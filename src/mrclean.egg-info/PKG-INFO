@@ -1,6 +1,6 @@
 Metadata-Version: 2.4
 Name: mrclean
-Version: 0.2.0
+Version: 0.3.0
 Summary: Policy-first agent scaffold for automated PR and repository cleanup.
 Author-email: Johnny Watters <0ai@cyberviserai.com>
 Maintainer-email: 0ai-Cyberviser <cyberviser@proton.me>
