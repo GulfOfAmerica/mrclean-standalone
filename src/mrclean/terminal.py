@@ -58,7 +58,7 @@ class TerminalColors:
 class TerminalFormatter:
     """Terminal output formatter with Kali Linux styling."""
 
-    def __init__(self, use_colors: bool | None = None, output: TextIO = sys.stdout) -> None:
+    def __init__(self, use_colors: bool | None = None, output: TextIO | None = None) -> None:
         """
         Initialize terminal formatter.
 
@@ -66,7 +66,7 @@ class TerminalFormatter:
             use_colors: Enable color output. If None, auto-detect based on terminal.
             output: Output stream for formatted text.
         """
-        self.output = output
+        self.output = sys.stdout if output is None else output
         if use_colors is None:
             # Auto-detect color support
             self.use_colors = self._detect_color_support()
