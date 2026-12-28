@@ -275,7 +275,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "init":
         return _run_init(Path(args.path), args.force)
     if args.command == "validate":
-        return _run_validate(Path(args.config))
+        return _run_validate(Path(args.config), no_color=bool(args.no_color))
     if args.command == "completion":
         return _run_completion(args.shell)
     if args.command == "plan":
@@ -311,6 +311,7 @@ def _run_init(path: Path, force: bool) -> int:
     if path.exists() and not force:
         print(f"refusing to overwrite existing file: {path}", file=sys.stderr)
         return 1
+    path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(sample_config(), encoding="utf-8")
     print(f"wrote sample config to {path}")
     return 0
@@ -328,8 +329,8 @@ def _run_completion(shell: str) -> int:
     return 0
 
 
-def _run_validate(path: Path) -> int:
-    formatter = TerminalFormatter()
+def _run_validate(path: Path, *, no_color: bool = False) -> int:
+    formatter = TerminalFormatter(use_colors=False if no_color else None)
     try:
         config = MrCleanConfig.from_toml(path)
         formatter.print_success(
@@ -344,7 +345,11 @@ def _run_validate(path: Path) -> int:
 
 def _run_plan(args: argparse.Namespace) -> int:
     config = MrCleanConfig.from_toml(Path(args.config))
-    repository = config.get_repository(args.repo)
+    try:
+        repository = config.get_repository(args.repo)
+    except KeyError as exc:
+        print(str(exc), file=sys.stderr)
+        return 1
     agent = MrCleanAgent(config)
     plan = agent.draft_plan(
         CleanupSignal(

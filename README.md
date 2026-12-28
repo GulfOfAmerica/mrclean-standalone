@@ -1,5 +1,7 @@
 # MrClean
 
+[![CI](https://github.com/GulfOfAmerica/mrclean-standalone/actions/workflows/ci.yml/badge.svg)](https://github.com/GulfOfAmerica/mrclean-standalone/actions/workflows/ci.yml)
+
 MrClean is the **policy-first GitHub estate maintenance agent** for CyberViser / 0AI.
 
 It is built to manage pull requests, repository configuration, labels, workflow failures, stale work, security/fuzzing signals, and repo hygiene across authorized GitHub repositories without letting blind automation mutate protected branches or close work unsafely.
@@ -220,3 +222,12 @@ MrClean is distributed under the [MIT License](LICENSE). See [OWNERSHIP.md](OWNE
 - Current and prior published releases remain under MIT
 - Maintainers may require additional rights confirmation before merging a contribution
 - Project contacts: `0ai@cyberviserai.com` · `cyberviser@proton.me`
+
+
+## Development & Testing
+
+```bash
+pip install -e . flake8 pytest pytest-cov
+flake8 src tests --count --select=E9,F63,F7,F82 --show-source --statistics
+pytest -v --cov=mrclean --cov-report=term-missing
+```

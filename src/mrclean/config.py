@@ -99,11 +99,20 @@ class MrCleanConfig:
                 "policy.artifact_signing_key_env must be set when signed preview artifacts are required"
             )
 
+        _validate_model(model)
+
         repositories = tuple(_parse_repository(item) for item in repository_sections)
         if not repositories:
             raise ValueError("at least one [[repositories]] entry is required")
+        seen_repos: set[str] = set()
+        for repo in repositories:
+            if repo.name in seen_repos:
+                raise ValueError(f"duplicate repository entry: {repo.name}")
+            seen_repos.add(repo.name)
 
         models = tuple(_parse_model(item) for item in models_sections)
+        for extra_model in models:
+            _validate_model(extra_model)
 
         return cls(
             name=str(raw.get("name", "mrclean")),
@@ -232,6 +241,13 @@ def _parse_authors(raw: dict[str, object]) -> tuple[str, ...]:
     if "author" in raw:
         return (_require_string(raw, "author"),)
     return ()
+
+
+def _validate_model(model: ModelConfig) -> None:
+    if not (0.0 <= model.temperature <= 2.0):
+        raise ValueError(f"model.temperature must be between 0.0 and 2.0, got {model.temperature}")
+    if model.max_tokens < 1:
+        raise ValueError(f"model.max_tokens must be >= 1, got {model.max_tokens}")
 
 
 def _parse_model(raw: dict[str, object]) -> ModelConfig:
