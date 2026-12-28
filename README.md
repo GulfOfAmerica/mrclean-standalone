@@ -224,6 +224,17 @@ MrClean is distributed under the [MIT License](LICENSE). See [OWNERSHIP.md](OWNE
 - Project contacts: `0ai@cyberviserai.com` · `cyberviser@proton.me`
 
 
+
+### Environment & Config Diagnostics
+
+```bash
+mrclean doctor --config mrclean.toml
+mrclean doctor --config mrclean.toml --json
+mrclean doctor --config mrclean.toml --no-color
+```
+
+`mrclean doctor` verifies the Python runtime version, TOML config validity, configured repository paths (existence, git status, and cleanliness), and optional SDK availability, exiting `0` when required checks pass and `1` otherwise.
+
 ## Development & Testing
 
 ```bash

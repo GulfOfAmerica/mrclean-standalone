@@ -12,6 +12,7 @@ from .assess import AssessmentReport, CandidateAssessor, gate_dispatch_candidate
 from .apply import ApplyTransaction, DraftApplier
 from .config import MrCleanConfig, sample_config
 from .dispatch import DispatchCandidate, DispatchPlanner
+from .doctor import format_doctor_report, run_doctor
 from .drafts import DraftBundle, DraftGenerator
 from .intents import EditIntent, IntentGenerator
 from .materialize import IntentMaterializer, MaterializedIntent
@@ -53,6 +54,19 @@ def build_parser() -> argparse.ArgumentParser:
 
     validate_parser = subparsers.add_parser("validate", help="validate a config file")
     validate_parser.add_argument("config", help="path to mrclean TOML config")
+
+    doctor_parser = subparsers.add_parser(
+        "doctor",
+        help="check Python version, config validity, repo paths, and optional SDKs",
+    )
+    doctor_parser.add_argument("--config", help="path to mrclean TOML config")
+    doctor_parser.add_argument("--json", action="store_true", help="emit JSON instead of text")
+    doctor_parser.add_argument(
+        "--no-color",
+        dest="doctor_no_color",
+        action="store_true",
+        help="disable colored output",
+    )
 
     # Shell completion commands
     completion_parser = subparsers.add_parser("completion", help="generate shell completion scripts")
@@ -276,6 +290,8 @@ def main(argv: list[str] | None = None) -> int:
         return _run_init(Path(args.path), args.force)
     if args.command == "validate":
         return _run_validate(Path(args.config), no_color=bool(args.no_color))
+    if args.command == "doctor":
+        return _run_doctor(args)
     if args.command == "completion":
         return _run_completion(args.shell)
     if args.command == "plan":
@@ -1354,6 +1370,18 @@ def _print_apply_transaction(item: ApplyTransaction) -> None:
         print("Risks:")
         for risk in item.risks:
             print(f"- {risk}")
+
+
+
+def _run_doctor(args: argparse.Namespace) -> int:
+    config_path = Path(args.config) if getattr(args, "config", None) else None
+    report = run_doctor(config_path=config_path)
+    if args.json:
+        print(json.dumps(report.to_dict(), indent=2))
+    else:
+        no_color = bool(getattr(args, "no_color", False) or getattr(args, "doctor_no_color", False))
+        print(format_doctor_report(report, use_color=not no_color))
+    return 0 if report.healthy else 1
 
 
 if __name__ == "__main__":
