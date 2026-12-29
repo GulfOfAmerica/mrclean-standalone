@@ -299,7 +299,8 @@ def dump_preview_bundles(
 
 
 def load_preview_artifact(path: Path) -> PreviewArtifact:
-    raw = json.loads(path.read_text(encoding="utf-8"))
+    # utf-8-sig tolerates a leading UTF-8 BOM.
+    raw = json.loads(path.read_text(encoding="utf-8-sig"))
     if isinstance(raw, list):
         return PreviewArtifact(
             bundles=tuple(preview_bundle_from_payload(item) for item in raw if isinstance(item, dict))

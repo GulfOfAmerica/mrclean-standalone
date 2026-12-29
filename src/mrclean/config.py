@@ -49,13 +49,15 @@ class MrCleanConfig:
     @classmethod
     def from_toml(cls, path: str | Path) -> "MrCleanConfig":
         config_path = Path(path)
-        with config_path.open("rb") as handle:
-            raw = tomllib.load(handle)
+        # utf-8-sig drops a leading UTF-8 BOM (e.g. files saved by Windows editors),
+        # which tomllib would otherwise reject as an invalid statement on line 1.
+        text = config_path.read_text(encoding="utf-8-sig")
+        raw = tomllib.loads(text)
         return cls._from_raw(raw)
 
     @classmethod
     def from_toml_text(cls, text: str) -> "MrCleanConfig":
-        raw = tomllib.loads(text)
+        raw = tomllib.loads(text.removeprefix("\ufeff"))
         return cls._from_raw(raw)
 
     @classmethod

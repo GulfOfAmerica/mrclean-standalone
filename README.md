@@ -110,6 +110,12 @@ PYTHONPATH=src python -m mrclean apply my-write-enabled.toml \
 
 `scan` requires GitHub CLI authentication via `gh auth login` or an existing authenticated `gh` session.
 
+Config files and saved preview artifacts may start with a UTF-8 byte-order mark; MrClean ignores it.
+If the config path is missing, a directory, unreadable, or not valid TOML, commands print a one-line
+`error: ...` message and exit 1. `--limit` and `--pr` must be positive integers, `watch --iterations`
+must be 0 (run until interrupted) or more, and `watch --interval` must be 0 or more seconds; invalid
+values exit 2.
+
 ## AI model providers
 
 MrClean supports multiple AI model providers for generating cleanup plans and edit proposals.

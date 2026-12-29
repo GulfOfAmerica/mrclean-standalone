@@ -1,10 +1,12 @@
 from __future__ import annotations
 
 import argparse
+import math
 from dataclasses import dataclass
 import json
 from pathlib import Path
 import sys
+import tomllib
 import time
 
 from .agent import CleanupSignal, MrCleanAgent
@@ -110,13 +112,13 @@ def build_parser() -> argparse.ArgumentParser:
     )
     watch_parser.add_argument(
         "--interval",
-        type=float,
+        type=_non_negative_float,
         default=60.0,
         help="seconds to wait between polls",
     )
     watch_parser.add_argument(
         "--iterations",
-        type=int,
+        type=_non_negative_int,
         default=0,
         help="number of polls to run; 0 means run until interrupted",
     )
@@ -153,8 +155,8 @@ def build_parser() -> argparse.ArgumentParser:
     )
     run_parser.add_argument("config", help="path to mrclean TOML config")
     run_parser.add_argument("--repo", action="append", default=[], help="limit run to a configured repo")
-    run_parser.add_argument("--pr", type=int, help="target one PR number from the dispatch queue")
-    run_parser.add_argument("--limit", type=int, default=1, help="number of candidates to run when --pr is omitted")
+    run_parser.add_argument("--pr", type=_positive_int, help="target one PR number from the dispatch queue")
+    run_parser.add_argument("--limit", type=_positive_int, default=1, help="number of candidates to run when --pr is omitted")
     run_parser.add_argument("--json", action="store_true", help="emit JSON instead of text")
     run_parser.add_argument(
         "--allow-verify",
@@ -173,8 +175,8 @@ def build_parser() -> argparse.ArgumentParser:
     )
     propose_parser.add_argument("config", help="path to mrclean TOML config")
     propose_parser.add_argument("--repo", action="append", default=[], help="limit propose to a configured repo")
-    propose_parser.add_argument("--pr", type=int, help="target one PR number from the dispatch queue")
-    propose_parser.add_argument("--limit", type=int, default=1, help="number of candidates to propose for when --pr is omitted")
+    propose_parser.add_argument("--pr", type=_positive_int, help="target one PR number from the dispatch queue")
+    propose_parser.add_argument("--limit", type=_positive_int, default=1, help="number of candidates to propose for when --pr is omitted")
     propose_parser.add_argument("--json", action="store_true", help="emit JSON instead of text")
     propose_parser.add_argument(
         "--allow-verify",
@@ -193,8 +195,8 @@ def build_parser() -> argparse.ArgumentParser:
     )
     intent_parser.add_argument("config", help="path to mrclean TOML config")
     intent_parser.add_argument("--repo", action="append", default=[], help="limit intent generation to a configured repo")
-    intent_parser.add_argument("--pr", type=int, help="target one PR number from the dispatch queue")
-    intent_parser.add_argument("--limit", type=int, default=1, help="number of candidates to generate intents for when --pr is omitted")
+    intent_parser.add_argument("--pr", type=_positive_int, help="target one PR number from the dispatch queue")
+    intent_parser.add_argument("--limit", type=_positive_int, default=1, help="number of candidates to generate intents for when --pr is omitted")
     intent_parser.add_argument("--json", action="store_true", help="emit JSON instead of text")
     intent_parser.add_argument(
         "--allow-verify",
@@ -213,8 +215,8 @@ def build_parser() -> argparse.ArgumentParser:
     )
     materialize_parser.add_argument("config", help="path to mrclean TOML config")
     materialize_parser.add_argument("--repo", action="append", default=[], help="limit materialization to a configured repo")
-    materialize_parser.add_argument("--pr", type=int, help="target one PR number from the dispatch queue")
-    materialize_parser.add_argument("--limit", type=int, default=1, help="number of candidates to materialize when --pr is omitted")
+    materialize_parser.add_argument("--pr", type=_positive_int, help="target one PR number from the dispatch queue")
+    materialize_parser.add_argument("--limit", type=_positive_int, default=1, help="number of candidates to materialize when --pr is omitted")
     materialize_parser.add_argument("--json", action="store_true", help="emit JSON instead of text")
     materialize_parser.add_argument(
         "--allow-verify",
@@ -233,8 +235,8 @@ def build_parser() -> argparse.ArgumentParser:
     )
     draft_parser.add_argument("config", help="path to mrclean TOML config")
     draft_parser.add_argument("--repo", action="append", default=[], help="limit draft generation to a configured repo")
-    draft_parser.add_argument("--pr", type=int, help="target one PR number from the dispatch queue")
-    draft_parser.add_argument("--limit", type=int, default=1, help="number of candidates to draft when --pr is omitted")
+    draft_parser.add_argument("--pr", type=_positive_int, help="target one PR number from the dispatch queue")
+    draft_parser.add_argument("--limit", type=_positive_int, default=1, help="number of candidates to draft when --pr is omitted")
     draft_parser.add_argument("--json", action="store_true", help="emit JSON instead of text")
     draft_parser.add_argument(
         "--allow-verify",
@@ -253,8 +255,8 @@ def build_parser() -> argparse.ArgumentParser:
     )
     preview_parser.add_argument("config", help="path to mrclean TOML config")
     preview_parser.add_argument("--repo", action="append", default=[], help="limit preview generation to a configured repo")
-    preview_parser.add_argument("--pr", type=int, help="target one PR number from the dispatch queue")
-    preview_parser.add_argument("--limit", type=int, default=1, help="number of candidates to preview when --pr is omitted")
+    preview_parser.add_argument("--pr", type=_positive_int, help="target one PR number from the dispatch queue")
+    preview_parser.add_argument("--limit", type=_positive_int, default=1, help="number of candidates to preview when --pr is omitted")
     preview_parser.add_argument("--json", action="store_true", help="emit JSON instead of text")
     preview_parser.add_argument("--output", help="write the preview artifact JSON to this path")
     preview_parser.add_argument(
@@ -289,9 +291,65 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _positive_int(value: str) -> int:
+    try:
+        number = int(value)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"invalid integer value: {value!r}") from None
+    if number < 1:
+        raise argparse.ArgumentTypeError(f"must be a positive integer, got {number}")
+    return number
+
+
+def _non_negative_int(value: str) -> int:
+    try:
+        number = int(value)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"invalid integer value: {value!r}") from None
+    if number < 0:
+        raise argparse.ArgumentTypeError(f"must be zero or a positive integer, got {number}")
+    return number
+
+
+def _non_negative_float(value: str) -> float:
+    try:
+        number = float(value)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"invalid number: {value!r}") from None
+    if not math.isfinite(number) or number < 0:
+        raise argparse.ArgumentTypeError(f"must be a finite number >= 0, got {value}")
+    return number
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
+    try:
+        return _dispatch(parser, args)
+    except FileNotFoundError as exc:
+        print(f"error: file not found: {exc.filename or exc}", file=sys.stderr)
+        return 1
+    except IsADirectoryError as exc:
+        print(f"error: expected a file but found a directory: {exc.filename or exc}", file=sys.stderr)
+        return 1
+    except PermissionError as exc:
+        print(f"error: permission denied: {exc.filename or exc}", file=sys.stderr)
+        return 1
+    except tomllib.TOMLDecodeError as exc:
+        target = getattr(args, "config", None)
+        where = f" in {target}" if target else ""
+        print(f"error: invalid TOML{where}: {exc}", file=sys.stderr)
+        return 1
+    except UnicodeDecodeError as exc:
+        print(f"error: file is not valid UTF-8: {exc}", file=sys.stderr)
+        return 1
+    except ValueError as exc:
+        # Configuration validation errors (e.g. out-of-range model settings).
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+
+
+def _dispatch(parser: argparse.ArgumentParser, args: argparse.Namespace) -> int:
 
     if args.command == "init":
         return _run_init(Path(args.path), args.force)
@@ -698,8 +756,12 @@ def _run_apply(args: argparse.Namespace) -> int:
 
     try:
         artifact = load_preview_artifact(Path(args.preview_file))
-    except (OSError, ValueError, json.JSONDecodeError) as exc:
-        print(f"failed to load preview artifact: {exc}", file=sys.stderr)
+    except (OSError, ValueError, TypeError, KeyError, json.JSONDecodeError) as exc:
+        if isinstance(exc, KeyError):
+            detail = f"missing required field {exc}"
+        else:
+            detail = str(exc)
+        print(f"failed to load preview artifact: {detail}", file=sys.stderr)
         return 1
     signature_error = verify_preview_artifact(
         artifact,
