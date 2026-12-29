@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-28
+
 ### Added
 
 - Tests for BOM-prefixed configs and preview artifacts, clean CLI errors for missing, unreadable, or invalid configs and malformed preview artifacts, and numeric option validation (`tests/test_round4.py`).
