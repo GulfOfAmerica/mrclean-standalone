@@ -143,7 +143,12 @@ def test_non_positive_limit_and_pr_rejected(cfg, command, option):
 
 
 def test_positive_limit_still_accepted(cfg):
-    assert main(["run", str(cfg), "--limit", "2"]) == 0
+    # Parser-only check: running `mrclean run` would call `gh pr list`, which
+    # needs an authenticated gh and network access that CI does not have.
+    from mrclean.cli import build_parser
+
+    args = build_parser().parse_args(["run", str(cfg), "--limit", "2"])
+    assert args.limit == 2
 
 
 def test_watch_rejects_negative_iterations_and_interval(cfg):
